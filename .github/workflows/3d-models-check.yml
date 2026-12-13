@@ -1,0 +1,28 @@
+name: 3d-models check
+
+on:
+  push:
+    branches: [main]
+    paths: ["3d-models/**", ".github/workflows/3d-models-check.yml"]
+  pull_request:
+    paths: ["3d-models/**", ".github/workflows/3d-models-check.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install OpenSCAD
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q openscad fonts-liberation
+          openscad --version
+
+      - name: Render and check models
+        run: 3d-models/scripts/check.sh

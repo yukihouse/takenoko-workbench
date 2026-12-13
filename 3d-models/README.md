@@ -30,6 +30,8 @@ scripts/export.sh clearance-test
 scripts/export.sh --all
 ```
 
+変更したら `scripts/check.sh` で全モデルが壊れていないか確認する（PR では GitHub Actions でも実行される）。
+
 出力は `projects/<名前>/out/` に入る（git 管理外）。Bambu Studio で開いて印刷する。
 
 新規プロジェクトは `cp -R projects/_template projects/<名前>` で作る（詳細は CLAUDE.md）。

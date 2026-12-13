@@ -45,8 +45,13 @@ Bambu Lab A1 mini で印刷する部品を OpenSCAD のコードで管理する�
 │       ├── model.scad   # 1ファイル = 1つの書き出し単位。複数あってもよい
 │       ├── README.md    # 用途・実測寸法・印刷設定・印刷記録
 │       └── out/         # 書き出した STL/3MF（git 管理外）
-└── scripts/
-    └── export.sh        # STL/3MF の書き出し
+├── scripts/
+│   ├── export.sh        # STL/3MF の書き出し
+│   ├── check.sh         # 全モデルの自動チェック（CI でも実行）
+│   ├── check_stl.py     #   STL の外寸・多様体チェック
+│   └── openscad_env.sh  #   OpenSCAD の検出（共通）
+└── tests/
+    └── lib_test.scad    # lib/ のテスト（assert）
 ```
 
 - `lib/` のモジュールは `use` で読み込む（`include` だとライブラリ側の変数が混ざる）。
@@ -70,6 +75,18 @@ Bambu Lab A1 mini で印刷する部品を OpenSCAD のコードで管理する�
 - `scripts/export.sh <名前>...` / `scripts/export.sh --all`。出力は `projects/<名前>/out/`。
 - 3MF に対応していない OpenSCAD では `--stl-only` を付ける。
 - 書き出し時に WARNING が出たら（非多様体など）直してからコミットする。
+
+## チェック（コミット前に実行）
+
+```bash
+scripts/check.sh
+```
+
+- 全プロジェクト（`_template` 含む）と `tests/*.scad` を描画し、ERROR / WARNING（`assert()` の失敗を含む）がないこと、STL が 175mm 以内・底面 z=0・閉じた立体であることを確かめる。
+- PR と main への push で GitHub Actions（`.github/workflows/3d-models-check.yml`）でも同じものが走る。
+- `lib/` を変えたら `tests/lib_test.scad` に `assert` を追加する。
+- 寸法の制約（肉厚 1.2mm 以上など）は、モデル側で `assert()` にしておくとチェックで検出される。
+- このチェックで分かるのは「壊れていないこと」まで。はまるかどうかは実物で確かめ、印刷記録に残す。
 
 ## 印刷記録（必須）
 

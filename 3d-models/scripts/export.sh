@@ -26,27 +26,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PROJECTS_DIR="$ROOT/projects"
 
-# ---------- OpenSCAD を探す ----------
-find_openscad() {
-    if [ -n "${OPENSCAD:-}" ]; then echo "$OPENSCAD"; return; fi
-    if command -v openscad >/dev/null 2>&1; then command -v openscad; return; fi
-    for app in /Applications/OpenSCAD.app /Applications/OpenSCAD-Nightly.app /Applications/OpenSCAD*.app; do
-        if [ -x "$app/Contents/MacOS/OpenSCAD" ]; then echo "$app/Contents/MacOS/OpenSCAD"; return; fi
-    done
-    echo "エラー: OpenSCAD が見つかりません。README の「セットアップ」を参照してください。" >&2
-    exit 1
-}
-OPENSCAD_BIN="$(find_openscad)"
-
-# manifold バックエンドの指定方法を調べる（版によってオプション名が違う）
-BACKEND_ARGS=()
-HELP="$("$OPENSCAD_BIN" --help 2>&1 || true)"
-if echo "$HELP" | grep -q -- '--backend'; then
-    BACKEND_ARGS=(--backend=manifold)
-elif "$OPENSCAD_BIN" --help 2>&1 | grep -q -- '--enable' && \
-     "$OPENSCAD_BIN" --info 2>/dev/null | grep -qi manifold; then
-    BACKEND_ARGS=(--enable=manifold)
-fi
+# OpenSCAD の検出と manifold の有無（OPENSCAD_BIN / BACKEND_ARGS を設定）
+. "$ROOT/scripts/openscad_env.sh"
 
 # ---------- 引数 ----------
 FORMATS="stl 3mf"
