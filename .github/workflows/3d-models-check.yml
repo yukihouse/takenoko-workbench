@@ -16,7 +16,21 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      # このリポジトリは SHA-256 形式の git リポジトリ。actions/checkout は
+      # SHA-1 形式で git init するためコミットを取得できないので、自前で取得する。
+      - name: Checkout (sha256 repository)
+        env:
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          REF: ${{ github.ref }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://github.com/$REPO"
+          AUTH="$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c http.extraheader="AUTHORIZATION: basic $AUTH" \
+            fetch -q --no-tags --depth=1 origin "+$REF:refs/remotes/origin/target"
+          git checkout -q --detach refs/remotes/origin/target
+          git log --oneline -1
 
       - name: Install OpenSCAD
         run: |
