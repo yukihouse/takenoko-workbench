@@ -9,8 +9,9 @@
 #   1. tests/*.scad と、全プロジェクト（_template 含む）の .scad の全 @parts を
 #      STL に書き出し、ERROR / WARNING が出ないこと
 #      （assert() の失敗もここで検出される）
-#   2. 書き出した STL が造形サイズ内・底面 z=0・閉じた立体であること
-#      （scripts/check_stl.py）
+#   2. 書き出した STL が造形サイズ内・底面 z=0・閉じた立体であること、
+#      45° を超えるオーバーハングがないこと（scripts/check_stl.py）
+#      .scad に "// @supports: <理由>" 行があれば、オーバーハングは注意の表示だけにする
 #
 # 書き出し先は一時ディレクトリなので、out/ は変更しない。
 # 失敗が1つでもあれば終了コード 1。
@@ -27,6 +28,7 @@ echo "OpenSCAD: $OPENSCAD_BIN ${BACKEND_ARGS[*]:-(manifold なし)}"
 
 FAILED=0
 STLS=()
+ALLOW_ARGS=()   # @supports 行のある .scad の STL（オーバーハングを許す）
 
 render() {  # $1=scad $2=出力名 $3=part（空なら指定なし）
     local scad="$1" name="$2" part="$3"
@@ -44,6 +46,9 @@ render() {  # $1=scad $2=出力名 $3=part（空なら指定なし）
     else
         echo "  OK  ${scad#$ROOT/} ${part:+(part=$part)}"
         STLS+=("$out")
+        if grep -qE '^[[:space:]]*//[[:space:]]*@supports:' "$scad"; then
+            ALLOW_ARGS+=(--allow-overhang "$out")
+        fi
     fi
 }
 
@@ -70,7 +75,8 @@ done
 
 echo "[2/2] STL の検査"
 if [ ${#STLS[@]} -gt 0 ]; then
-    python3 "$ROOT/scripts/check_stl.py" --max-size 175 "${STLS[@]}" || FAILED=1
+    python3 "$ROOT/scripts/check_stl.py" --max-size 175 --max-overhang 45 \
+        ${ALLOW_ARGS[@]+"${ALLOW_ARGS[@]}"} "${STLS[@]}" || FAILED=1
 fi
 
 if [ "$FAILED" -eq 0 ]; then echo "すべて合格"; else echo "失敗あり"; fi

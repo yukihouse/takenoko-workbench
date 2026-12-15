@@ -31,6 +31,7 @@ scripts/export.sh --all
 ```
 
 変更したら `scripts/check.sh` で全モデルが壊れていないか確認する（PR では GitHub Actions でも実行される）。
+外寸・底面 z=0・閉じた立体であることに加えて、45° を超えるオーバーハングがないかも検査する。
 
 出力は `projects/<名前>/out/` に入る（git 管理外）。Bambu Studio で開いて印刷する。
 
