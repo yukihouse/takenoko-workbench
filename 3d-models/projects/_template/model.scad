@@ -17,8 +17,9 @@ use <../../lib/screws.scad>
 // 書き出す部品（"all" = 全部品を印刷時の配置で並べる）
 part = "all";
 
-// はめ合いのクリアランス（片側, mm）。PETG 初期値。clearance-test の実測結果で更新する
-clearance = 0.25;
+// はめ合いのクリアランス（片側, mm）。PETG 実測: 0=圧入, 0.04=ぴったり回る, 0.1=標準, 0.15=スライド
+// （用途別の値と注意点は CLAUDE.md の表を参照）
+clearance = 0.1;
 
 // 底面外周の面取り（エレファントフット対策, mm）
 bottom_chamfer = 0.4;
