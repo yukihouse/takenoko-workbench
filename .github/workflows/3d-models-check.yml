@@ -40,7 +40,9 @@ jobs:
           OPENSCAD_SHA256: da0af79fc39b76f6e754c91b9a361d2b91658ea5af4d938e23e060368ec929e3
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q fonts-liberation libfuse2t64
+          # AppImage が使うシステムのライブラリ（OpenGL / EGL など。ランナーには入っていないものがある）
+          sudo apt-get install -y -q fonts-liberation libfuse2t64 libegl1 libgl1 libopengl0 libglx0 libgbm1 \
+            libwayland-client0 libx11-xcb1 libfontconfig1 libharfbuzz0b
           f="OpenSCAD-${OPENSCAD_VERSION}-x86_64.AppImage"
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/$f" "https://files.openscad.org/rc/$f"
           echo "$OPENSCAD_SHA256  $RUNNER_TEMP/$f" | sha256sum -c -
