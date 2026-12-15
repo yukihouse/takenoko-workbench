@@ -57,7 +57,7 @@ if [ ${#TARGETS[@]} -eq 0 ]; then
     exit 1
 fi
 
-echo "OpenSCAD: $OPENSCAD_BIN ${BACKEND_ARGS[*]:-(manifold なし)}"
+echo "OpenSCAD: $OPENSCAD_VERSION ($OPENSCAD_BIN) ${BACKEND_ARGS[*]:-(manifold なし)}"
 
 # ---------- 書き出し ----------
 FAILED=0

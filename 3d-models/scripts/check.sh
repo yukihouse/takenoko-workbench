@@ -23,7 +23,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-echo "OpenSCAD: $OPENSCAD_BIN ${BACKEND_ARGS[*]:-(manifold なし)}"
+echo "OpenSCAD: $OPENSCAD_VERSION ($OPENSCAD_BIN) ${BACKEND_ARGS[*]:-(manifold なし)}"
 
 FAILED=0
 STLS=()
