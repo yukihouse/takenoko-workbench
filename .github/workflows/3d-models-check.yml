@@ -1,0 +1,42 @@
+name: 3d-models check
+
+on:
+  push:
+    branches: [main]
+    paths: ["3d-models/**", ".github/workflows/3d-models-check.yml"]
+  pull_request:
+    paths: ["3d-models/**", ".github/workflows/3d-models-check.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      # このリポジトリは SHA-256 形式の git リポジトリ。actions/checkout は
+      # SHA-1 形式で git init するためコミットを取得できないので、自前で取得する。
+      - name: Checkout (sha256 repository)
+        env:
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          REF: ${{ github.ref }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://github.com/$REPO"
+          AUTH="$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c http.extraheader="AUTHORIZATION: basic $AUTH" \
+            fetch -q --no-tags --depth=1 origin "+$REF:refs/remotes/origin/target"
+          git checkout -q --detach refs/remotes/origin/target
+          git log --oneline -1
+
+      - name: Install OpenSCAD
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q openscad fonts-liberation
+          openscad --version
+
+      - name: Render and check models
+        run: 3d-models/scripts/check.sh

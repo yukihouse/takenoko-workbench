@@ -1,0 +1,9 @@
+# 書き出したSTL/3MF（scripts/export.sh で再生成できる）
+out/
+
+# リポジトリ直下の .gitignore（Python用）が lib/ を無視するので、ここでは管理対象に戻す
+!lib/
+
+# macOS / エディタ
+.DS_Store
+*.swp
