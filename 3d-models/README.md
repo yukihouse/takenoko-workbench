@@ -41,6 +41,7 @@ scripts/export.sh --all
 | 名前 | 内容 |
 |---|---|
 | [clearance-test](projects/clearance-test/) | はめ合いクリアランス実測用のテストピース（0.15〜0.5mm） |
+| [takenoko-stack](projects/takenoko-stack/) | 段重ねタケノコの置物（根元・皮3段・穂先の 5 部品を積む） |
 
 ## 共通モジュール（lib/）
 
