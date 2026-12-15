@@ -5,20 +5,27 @@ Bambu Lab A1 mini（PETG 中心）で印刷する部品の OpenSCAD ソース。
 
 ## セットアップ（macOS）
 
-OpenSCAD が入っているか確認:
+**OpenSCAD は 2026 年版を標準とする**（CI も同じ版で動く。詳細は [CLAUDE.md](CLAUDE.md)）。
+2026 年版は manifold バックエンドが標準で、描画・書き出しが 2021.01 より大幅に速い。
+
+入っている版を確認:
 
 ```bash
-openscad --version || ls /Applications | grep -i openscad
+openscad --version || /Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD --version
 ```
 
-Homebrew で導入する場合は、manifold バックエンド（描画・書き出しが大幅に速い）が使える
-開発版スナップショットがおすすめ:
+`OpenSCAD version 2026.…` と出ればよい。入っていない・古い場合は次のどちらかで入れる。
 
-```bash
-brew install --cask openscad@snapshot
-```
+- **CI と同じ版（おすすめ）**: [files.openscad.org/rc/](https://files.openscad.org/rc/) から
+  `OpenSCAD-2026.11-RC1.dmg` をダウンロードして /Applications に入れる。
+- **Homebrew**: 開発版スナップショット（2026 年版の毎日のビルド）を入れる。
 
-安定版（2021.01、manifold なし・遅い）でよければ `brew install --cask openscad`。
+  ```bash
+  brew install --cask openscad@snapshot
+  ```
+
+`brew install --cask openscad`（2021.01）は古いので使わない。
+スクリプトは 2026 年より古い版を見つけると警告を出す。
 
 ## 使い方
 
@@ -42,6 +49,7 @@ scripts/export.sh --all
 | 名前 | 内容 |
 |---|---|
 | [clearance-test](projects/clearance-test/) | はめ合いクリアランス実測用のテストピース（0.15〜0.5mm） |
+| [takenoko](projects/takenoko/) | リアルなタケノコの置物（単色・1部品・中空） |
 
 ## 共通モジュール（lib/）
 

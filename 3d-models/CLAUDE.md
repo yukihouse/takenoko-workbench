@@ -13,6 +13,16 @@ Bambu Lab A1 mini で印刷する部品を OpenSCAD のコードで管理する�
 | 標準の積層ピッチ | 0.2 mm |
 | 主な素材 | PETG |
 | スライサー | Bambu Studio（`out/` の STL / 3MF を読み込む） |
+| OpenSCAD | **2026 年版を標準とする**（CI は `2026.11-RC1` に固定。manifold バックエンドが既定） |
+
+## OpenSCAD のバージョン
+
+- **2026 年版を標準とする**。手元・CI とも 2026 年版で描画・書き出しする。
+  - CI（`.github/workflows/3d-models-check.yml`）は `2026.11-RC1` の AppImage を files.openscad.org から取得し、sha256 を確かめて使う。
+  - 正式版（2026.11 など）が出たら、ワークフローの `OPENSCAD_VERSION` と `OPENSCAD_SHA256`、README の「セットアップ」を差し替える。
+- 2021.01 は使わない（manifold がなく遅い。描画結果が CI と違うことがある）。`scripts/openscad_env.sh` は 2026 年より古い版を検出すると警告する。
+- 2026 年版にしかない機能（manifold 前提の重い形状など）を使ってよい。
+- コマンドラインの注意: 2026 年版では `--render` が値を取る（PNG を書き出す時は `--render` を付けないでプレビュー描画にする）。
 
 ## 設計ルール
 
