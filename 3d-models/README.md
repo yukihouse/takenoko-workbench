@@ -50,6 +50,7 @@ scripts/export.sh --all
 |---|---|
 | [clearance-test](projects/clearance-test/) | はめ合いクリアランス実測用のテストピース（0.15〜0.5mm） |
 | [takenoko](projects/takenoko/) | リアルなタケノコの置物（単色・1部品・中空） |
+| [minicar](projects/minicar/) | 転がるミニカー（車体は左右2つ割り・タイヤ4・車軸2。接着剤なしで組める） |
 
 ## 共通モジュール（lib/）
 
