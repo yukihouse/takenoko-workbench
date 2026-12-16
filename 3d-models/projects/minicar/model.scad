@@ -80,15 +80,18 @@ bottom_side_round_r = 1.5;
 
 // 窓の形: 1枚ずつ [前後 x, 高さ z] の点列 (mm)。前から順に並べる（柱の太さのチェックに使う）
 windows = [
-    [[26, 20.5], [30.5, 24.2], [38.5, 24.2], [38.5, 20.5]],   // フロントドア
-    [[41, 20.5], [41, 24.2], [48.5, 24.2], [52.5, 20.5]]        // リアドア
+    [[27, 20.5], [31, 24], [37, 24], [37, 20.5]],     // フロントドア
+    [[41, 20.5], [41, 24], [48, 24], [51.5, 20.5]]    // リアドア
 ];
 
 // 窓の角の丸め半径 (mm)
 window_round_r = 0.8;
 
 // 窓の角と車体の外形（屋根・ガラスの斜面）の最小距離 (mm)。柱・屋根の細さの下限
-window_frame_min = 1.4;
+window_frame_min = 2;
+
+// 窓と窓の間の柱の最小の幅 (mm)。細い柱は折れやすいので、肉厚の下限 1.2mm より太くする
+window_pillar_min = 4;
 
 // --- 前後の面の彫り込み（ライト・グリルなど。縁は 45° の斜面にしてサポート不要） ---
 
@@ -215,8 +218,8 @@ for (w = windows) for (p = w)
     assert(dist_to_profile_top(p) >= window_frame_min,
            str("窓と車体の外形の間（柱・屋根）が ", window_frame_min, "mm 未満です（窓の角 ", p, "）"));
 for (i = [0 : len(windows) - 2])
-    assert(min([for (p = windows[i + 1]) p[0]]) - max([for (p = windows[i]) p[0]]) >= 2,
-           "窓の間の柱が細すぎます（2mm 以上）");
+    assert(min([for (p = windows[i + 1]) p[0]]) - max([for (p = windows[i]) p[0]]) >= window_pillar_min,
+           str("窓の間の柱が細すぎます（", window_pillar_min, "mm 以上）"));
 for (m = concat(front_marks, rear_marks))
     assert(abs(m[1]) + m[3] / 2 <= half_w - plan_round_r,
            str("前後の面の彫り込みが、上から見た角の丸みにかかっています（", m, "）。中心線に寄せてください"));
