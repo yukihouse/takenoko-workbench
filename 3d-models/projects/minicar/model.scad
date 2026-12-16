@@ -73,36 +73,37 @@ roof_w = 26;
 // 屋根の両端の丸め半径 (mm)
 roof_round_r = 3;
 
-// --- 窓（車体を横に貫通する抜き窓）[前後 x, 高さ z] の点列 (mm) ---
+// 車体の側面と底の角の丸め半径 (mm)
+bottom_side_round_r = 1.5;
 
-// 前の窓（フロントドア）
-window_front = [[23.5, 20.5], [30.5, 24.2], [38.5, 24.2], [38.5, 20.5]];
+// --- 窓（車体を横に貫通する抜き窓） ---
 
-// 後ろの窓（リアドア）
-window_rear = [[41, 20.5], [41, 24.2], [48.5, 24.2], [54.5, 20.5]];
+// 窓の形: 1枚ずつ [前後 x, 高さ z] の点列 (mm)。前から順に並べる（柱の太さのチェックに使う）
+windows = [
+    [[26, 20.5], [30.5, 24.2], [38.5, 24.2], [38.5, 20.5]],   // フロントドア
+    [[41, 20.5], [41, 24.2], [48.5, 24.2], [52.5, 20.5]]        // リアドア
+];
 
 // 窓の角の丸め半径 (mm)
 window_round_r = 0.8;
 
-// --- ライト・グリル（前後の面に彫る。縁は 45° の斜面にしてサポート不要にする） ---
+// 窓の角と車体の外形（屋根・ガラスの斜面）の最小距離 (mm)。柱・屋根の細さの下限
+window_frame_min = 1.4;
 
-// ライト・グリルの彫りの深さ (mm)
+// --- 前後の面の彫り込み（ライト・グリルなど。縁は 45° の斜面にしてサポート不要） ---
+
+// 彫りの深さ (mm)
 light_depth = 0.8;
 
-// ヘッドライト: 中心の高さ・中心線からの距離・半径 (mm)
-headlight_h = 9;
-headlight_y = 11;
-headlight_r = 2.2;
-
-// グリル: 中心の高さ・幅・高さ・角の丸め (mm)
-grille_h = 4.5;
-grille_size = [14, 2.6];
-grille_r = 1;
-
-// テールライト: 中心の高さ・中心線からの距離・幅（左右方向）・高さ (mm)
-taillight_h = 13;
-taillight_y = 11;
-taillight_size = [5, 3];
+// 1つずつ [中心の高さ, 中心線からの距離, 高さ, 幅（左右方向）, 角の丸め半径] (mm)。
+// 中心線からの距離が 0 でないものは左右対称に2つ彫られる。角の丸め = 高さ・幅の半分で円になる
+front_marks = [
+    [9, 10.5, 4.4, 4.4, 2.2],   // ヘッドライト
+    [4.5, 0, 2.6, 14, 1]        // グリル
+];
+rear_marks = [
+    [13, 10, 3, 5, 0]           // テールライト
+];
 
 // --- タイヤ・車軸 ---
 
@@ -171,6 +172,7 @@ gap = 4;
 fn_fit = 64;
 fn_wheel = 96;
 fn_small = 32;
+fn_round = 64;   // 車体の輪郭の丸め
 
 // ---------- 計算値 ----------
 
@@ -192,6 +194,15 @@ function profile_top(x, pts = side_profile, i = 1) =
         ? pts[i][1] + (pts[i + 1][1] - pts[i][1]) * (x - pts[i][0]) / (pts[i + 1][0] - pts[i][0])
         : profile_top(x, pts, i + 1);
 
+// 点 p と線分 a-b の距離
+function dist_to_segment(p, a, b) =
+    let(d = b - a, t = max(0, min(1, ((p - a) * d) / (d * d))))
+    norm(p - (a + t * d));
+
+// 点 p と side_profile の上側の輪郭（両端の縦の辺・底の辺を除く）との最短距離
+function dist_to_profile_top(p) =
+    min([for (i = [1 : len(side_profile) - 3]) dist_to_segment(p, side_profile[i], side_profile[i + 1])]);
+
 // ---------- 寸法のチェック（scripts/check.sh で検出される） ----------
 
 assert(inner_half_w >= 6, "タイヤハウスが深すぎて、車軸を支える部分が薄すぎます");
@@ -200,9 +211,15 @@ for (x = axle_x)
            str("タイヤハウスの上の肉厚が 1.2mm 未満です（x=", x, "）"));
 assert(axle_x[0] - arch_r >= 1.2, "前のタイヤハウスが先端に近すぎます");
 assert(body_len - axle_x[1] - arch_r >= 1.2, "後ろのタイヤハウスが後端に近すぎます");
-assert(roof_h - max([for (p = concat(window_front, window_rear)) p[1]]) >= 1.6,
-       "窓の上の屋根が薄すぎます（1.6mm 以上）");
-assert(window_rear[0][0] - window_front[3][0] >= 2, "窓の間の柱が細すぎます（2mm 以上）");
+for (w = windows) for (p = w)
+    assert(dist_to_profile_top(p) >= window_frame_min,
+           str("窓と車体の外形の間（柱・屋根）が ", window_frame_min, "mm 未満です（窓の角 ", p, "）"));
+for (i = [0 : len(windows) - 2])
+    assert(min([for (p = windows[i + 1]) p[0]]) - max([for (p = windows[i]) p[0]]) >= 2,
+           "窓の間の柱が細すぎます（2mm 以上）");
+for (m = concat(front_marks, rear_marks))
+    assert(abs(m[1]) + m[3] / 2 <= half_w - plan_round_r,
+           str("前後の面の彫り込みが、上から見た角の丸みにかかっています（", m, "）。中心線に寄せてください"));
 assert(axle_z - axle_hole_d / 2 >= 1.2, "車軸の穴の下の肉厚が 1.2mm 未満です");
 assert(washer_r > axle_hole_d / 2 + 1.2, "ワッシャーの肉厚が 1.2mm 未満です");
 assert(wheel_dish[0] - axle_d / 2 >= 1.2, "ホイールの模様が車軸の穴に近すぎます");
@@ -219,14 +236,14 @@ assert(pin_hole_depth + 1.2 <= inner_half_w, "合わせピンの穴が深すぎ�
 module side_profile_2d() {
     // 角を丸めたうえで、底の2つの角だけは直角に戻す（ベッドに接する辺）
     union() {
-        offset(r = side_round_r) offset(delta = -side_round_r) polygon(side_profile);
+        offset(r = side_round_r, $fn = fn_round) offset(delta = -side_round_r) polygon(side_profile);
         square([body_len, side_round_r * 2]);
     }
 }
 
 module windows_2d() {
-    for (w = [window_front, window_rear])
-        offset(r = window_round_r) offset(delta = -window_round_r) polygon(w);
+    for (w = windows)
+        offset(r = window_round_r, $fn = fn_small) offset(delta = -window_round_r) polygon(w);
 }
 
 // 割った面（Z=0）の断面。外周と窓の入口の面取りに使う
@@ -236,9 +253,30 @@ module split_section_2d() {
 
 // 前から見た半分の輪郭 [高さ, 中心線からの距離]。肩から上がすぼまり、屋根の端は丸い
 module front_half_2d() {
-    offset(r = roof_round_r) offset(delta = -roof_round_r)
-        polygon([[-1, -roof_round_r * 2], [-1, half_w], [beltline_h, half_w],
-                 [roof_h + _EPS, roof_w / 2], [roof_h + _EPS, -roof_round_r * 2]]);
+    big = roof_h + half_w;   // 丸めない側を十分外まで伸ばすための大きさ
+    intersection() {
+        // 肩のすぼまりと屋根の端の丸め
+        offset(r = roof_round_r, $fn = fn_round) offset(delta = -roof_round_r)
+            polygon([[-big, -big], [-big, half_w], [beltline_h, half_w],
+                     [roof_h + _EPS, roof_w / 2], [roof_h + _EPS, -big]]);
+        // 側面と底の角の丸め（底の面と重ならないよう、わずかに下から始める）
+        offset(r = bottom_side_round_r, $fn = fn_round) offset(delta = -bottom_side_round_r)
+            polygon([[-_EPS, -big], [-_EPS, half_w], [big, half_w], [big, -big]]);
+    }
+}
+
+// 前後の面の彫り込み1つ分（m = [高さ, 中心線からの距離, 高さ方向の大きさ, 幅, 角の丸め]）。
+// 平面の座標は (車の高さ, 中心線からの距離)
+module mark_2d(m) {
+    r = min(m[4], m[2] / 2, m[3] / 2);
+    if (r <= 0) {
+        translate([m[0] - m[2] / 2, m[1] - m[3] / 2]) square([m[2], m[3]]);
+    } else {
+        // 四隅の円の hull（角の丸め = 大きさの半分のときも円として正しく作れる）
+        hull() for (sx = [-1, 1], sy = [-1, 1])
+            translate([m[0] + sx * (m[2] / 2 - r), m[1] + sy * (m[3] / 2 - r)])
+                circle(r = r, $fn = fn_small);
+    }
 }
 
 // ---------- 引き算用の形 ----------
@@ -273,7 +311,7 @@ module body_half() {
             multmatrix([[1, 0, 0, 0], [0, 0, 1, -1], [0, 1, 0, 0], [0, 0, 0, 1]])
                 linear_extrude(roof_h + 2)
                     // 横から見た輪郭と面が重ならないよう、前後にわずかに大きくする
-                    translate([-_EPS, -half_w]) rounded_square_2d([body_len + 2 * _EPS, body_w], plan_round_r);
+                    translate([-_EPS, -half_w]) rounded_square_2d([body_len + 2 * _EPS, body_w], plan_round_r, $fn = fn_round);
         }
         // タイヤハウス（ワッシャーの部分は残す）
         for (x = axle_x) translate([x, axle_z, inner_half_w])
@@ -293,19 +331,12 @@ module body_half() {
                 cylinder(d1 = pin_hole_d, d2 = 0, h = pin_hole_d / 2, $fn = fn_fit);
             hole_bottom_chamfer(pin_hole_d, bottom_chamfer, $fn = fn_fit);
         }
-        // ヘッドライト（前の面 X=0 に彫る）。ローカル (x,y,z) → (Y,Z,X) で +X 方向へ彫る
-        multmatrix([[0, 0, 1, 0], [1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 0, 1]]) {
-            bevel_recess(light_depth)
-                translate([headlight_h, headlight_y]) circle(r = headlight_r, $fn = fn_small);
-            bevel_recess(light_depth)
-                translate([grille_h - grille_size[1] / 2, -grille_size[0] / 2])
-                    rounded_square_2d([grille_size[1], grille_size[0]], grille_r, $fn = fn_small);
-        }
-        // テールライト（後ろの面 X=body_len に彫る）。-X 方向へ彫る
+        // 前の面（X=0）に彫る。ローカル (x,y,z) → (Y,Z,X) で +X 方向へ彫る
+        multmatrix([[0, 0, 1, 0], [1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 0, 1]])
+            for (m = front_marks) bevel_recess(light_depth) mark_2d(m);
+        // 後ろの面（X=body_len）に彫る。-X 方向へ彫る
         multmatrix([[0, 0, -1, body_len], [1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 0, 1]])
-            bevel_recess(light_depth)
-                translate([taillight_h - taillight_size[1] / 2, taillight_y - taillight_size[0] / 2])
-                    square([taillight_size[1], taillight_size[0]]);
+            for (m = rear_marks) bevel_recess(light_depth) mark_2d(m);
     }
 }
 
